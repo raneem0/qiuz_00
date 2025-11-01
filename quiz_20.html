@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Interactive Leadership Quiz — 20 Questions</title>
+<style>
+  :root{
+    --bg:#f3f7fb;
+    --card:#ffffff;
+    --accent:#1e88e5;
+    --accent-2:#ff6f61;
+    --good:#2e7d32;
+    --bad:#c62828;
+    --muted:#6b7280;
+    --glass: rgba(255,255,255,0.7);
+  }
+  body{
+    margin:0; padding:24px; font-family:Inter, "Segoe UI", Roboto, Arial;
+    background: linear-gradient(135deg,#f0f8ff 0%, #faf7ff 100%);
+    color:#0f1724;
+  }
+  .container{max-width:920px; margin:0 auto;}
+  header{display:flex; align-items:center; gap:16px; margin-bottom:18px;}
+  .logo{
+    width:64px; height:64px; border-radius:16px;
+    background: linear-gradient(135deg,var(--accent), #7cc3ff);
+    display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:22px;
+    box-shadow: 0 6px 18px rgba(30,136,229,0.18);
+  }
+  h1{margin:0; font-size:20px;}
+  p.lead{margin:6px 0 0; color:var(--muted);}
+
+  .card{
+    background:var(--card); border-radius:14px; padding:20px; box-shadow: 0 8px 30px rgba(15,23,36,0.06);
+  }
+  .progress{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;
+  }
+  .progress .bar{
+    flex:1; height:12px; background:linear-gradient(90deg,#e9f2ff,#fef0ef); border-radius:999px; overflow:hidden; margin-right:12px;
+  }
+  .progress .bar > span{display:block; height:100%; background: linear-gradient(90deg,var(--accent),var(--accent-2)); width:0%;}
+  .progress .text{min-width:120px; text-align:right; color:var(--muted); font-weight:600;}
+
+  .question-area{min-height:170px; display:flex; flex-direction:column; gap:14px;}
+  .q-title{font-size:18px; font-weight:700;}
+  .choices{display:flex; flex-direction:column; gap:8px;}
+  .choice{
+    border-radius:10px; padding:12px; background:linear-gradient(180deg,#ffffff,#fbfdff);
+    border:1px solid #e6eef9; cursor:pointer; display:flex; gap:12px; align-items:flex-start;
+  }
+  .choice input{margin-top:3px;}
+  .choice:hover{box-shadow:0 6px 18px rgba(30,136,229,0.06); transform:translateY(-1px);}
+
+  .controls{display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:10px;}
+  .btn{
+    padding:10px 14px; border-radius:10px; border:none; cursor:pointer; font-weight:700;
+    box-shadow: 0 6px 18px rgba(2,6,23,0.06);
+  }
+  .btn-primary{background:linear-gradient(90deg,var(--accent), #4fb3ff); color:white;}
+  .btn-ghost{background:transparent; border:1px solid #e6eef9; color:var(--muted);}
+  .btn-disabled{opacity:0.55; cursor:not-allowed;}
+
+  .feedback{margin-top:12px; padding:12px; border-radius:10px; font-weight:700;}
+  .feedback.correct{background:linear-gradient(90deg,#e8f5e9,#f1fff6); color:var(--good); border-left:6px solid var(--good);}
+  .feedback.wrong{background:linear-gradient(90deg,#fff1f0,#fff7f7); color:var(--bad); border-left:6px solid var(--bad);}
+  .correct-answer{margin-top:8px; color:var(--accent-2); font-weight:700; display:block;}
+
+  .footer{display:flex; justify-content:space-between; align-items:center; margin-top:18px; gap:12px; flex-wrap:wrap;}
+  .score-badge{background:linear-gradient(90deg,#fff7e6,#e8f7ff); padding:10px 14px; border-radius:12px; font-weight:800; color:var(--accent-2);}
+
+  /* final review */
+  .results {margin-top:18px;}
+  .results .summary{padding:16px; border-radius:12px; background:linear-gradient(180deg,#ffffff,#fbfdff); border:1px solid #eef6ff;}
+  .missed{margin-top:12px; display:grid; gap:10px;}
+  .missed .item{padding:12px; border-radius:10px; background:#fff7f7; border-left:6px solid var(--accent-2);}
+  .missed .item .q{font-weight:700;}
+
+  /* responsive */
+  @media (max-width:640px){
+    .progress .text{display:none;}
+    header{gap:10px;}
+    h1{font-size:18px;}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">LD</div>
+      <div>
+        <h1>Interactive Leadership Quiz</h1>
+        <p class="lead">20 questions — one at a time — immediate feedback for study mastery</p>
+      </div>
+    </header>
+
+    <div class="card" id="quizCard">
+      <div class="progress" aria-hidden="true">
+        <div class="bar" id="progBar"><span id="progFill" style="width:0%"></span></div>
+        <div class="text" id="progText">Question 1 of 20</div>
+      </div>
+
+      <div class="question-area" id="questionArea">
+        <!-- Questions will be injected here -->
+      </div>
+
+      <div class="controls">
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-ghost" id="prevBtn">← Previous</button>
+          <button class="btn btn-primary" id="submitBtn">Submit Answer</button>
+        </div>
+        <div class="score-badge" id="liveScore">Answered: 0 / 20</div>
+      </div>
+
+      <div id="feedbackContainer"></div>
+
+      <div class="footer">
+        <div style="color:var(--muted); font-size:13px;">Tip: answer then press <strong>Submit Answer</strong> to get instant feedback.</div>
+        <div>
+          <button class="btn btn-primary" id="finishBtn">Finish & Show Result</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultsArea" class="results" style="display:none;"></div>
+  </div>
+
+<script>
+/* ========= Questions (20) sourced from user's files =========
+ Derived topics: leadership definition, leadership vs management,
+ situational leadership, transformational, servant leadership,
+ path-goal theory, leadership functions, social intelligence,
+ traits (from second doc), educational leadership terms, servant leader traits.
+*/
+const questions = [
+  {
+    id:1,
+    q:"Leadership is best defined as:",
+    choices:[
+      "A process where an individual influences a group to achieve a common goal",
+      "Strictly making budgets and schedules",
+      "Controlling others by authority only",
+      "A synonym of management without difference"
+    ],
+    answer:0,
+    correctText:"Leadership is a process where an individual influences a group to achieve a common goal."
+  },
+  {
+    id:2,
+    q:"Which statement highlights a key difference between leadership and management?",
+    choices:[
+      "Leadership produces order and consistency",
+      "Leadership produces change and movement",
+      "Management only motivates people",
+      "There is no difference"
+    ],
+    answer:1,
+    correctText:"Leadership produces change and movement while management produces order and consistency."
+  },
+  {
+    id:3,
+    q:"Situational Leadership suggests:",
+    choices:[
+      "One fixed style fits all situations",
+      "Leaders should always be highly directive",
+      "Leaders change their degree of direction/support depending on followers' skills and motivation",
+      "Leaders avoid evaluating followers' competence"
+    ],
+    answer:2,
+    correctText:"Leaders change their level of directive or supportive behavior based on followers' competence and commitment."
+  },
+  {
+    id:4,
+    q:"Path–Goal Theory focuses on:",
+    choices:[
+      "How leaders plan budgets",
+      "How leaders motivate followers to accomplish designated goals",
+      "How leaders punish underperformers",
+      "Only long-term vision"
+    ],
+    answer:1,
+    correctText:"Path–Goal theory deals with how leaders motivate followers to accomplish designated goals."
+  },
+  {
+    id:5,
+    q:"Transformational leadership is characterized by:",
+    choices:[
+      "Changing and transforming people by addressing emotions, values, and long-term goals",
+      "Only trading rewards for performance",
+      "Strict day-to-day control",
+      "Avoiding follower needs"
+    ],
+    answer:0,
+    correctText:"Transformational leadership focuses on emotions, values, ethics and motivating followers beyond expectations."
+  },
+  {
+    id:6,
+    q:"Transactional leadership mainly involves:",
+    choices:[
+      "Inspiring followers to transcend self-interest",
+      "Exchange-based relationships (rewards for performance)",
+      "Serving others before self",
+      "Visionary leadership only"
+    ],
+    answer:1,
+    correctText:"Transactional leadership is based on exchanges like rewards and performance."
+  },
+  {
+    id:7,
+    q:"Servant leadership primarily begins with:",
+    choices:[
+      "Desire to serve others first",
+      "Desire for personal power",
+      "Emphasis on budgets and control",
+      "Avoiding follower development"
+    ],
+    answer:0,
+    correctText:"Servant leadership starts with the natural desire to serve others first."
+  },
+  {
+    id:8,
+    q:"Which of these is NOT among the 'Ten Characteristics of a Servant Leader' listed in the materials?",
+    choices:[
+      "Listening",
+      "Empathy",
+      "Micro-managing",
+      "Foresight"
+    ],
+    answer:2,
+    correctText:"Micro-managing is not a servant-leader characteristic; listening, empathy, and foresight are."
+  },
+  {
+    id:9,
+    q:"Social intelligence as a leadership trait refers to:",
+    choices:[
+      "Only academic knowledge",
+      "Ability to understand one's own and others' feelings, behaviors, and act appropriately",
+      "Complete emotional detachment",
+      "Technical problem solving only"
+    ],
+    answer:1,
+    correctText:"Social intelligence is the ability to understand emotions and behaviors and respond appropriately."
+  },
+  {
+    id:10,
+    q:"A basic function of leadership includes:",
+    choices:[
+      "Establishing direction (vision)",
+      "Only creating budgets",
+      "Daily micromanagement of every task",
+      "Avoiding alignment of people"
+    ],
+    answer:0,
+    correctText:"One basic leadership function is establishing direction or vision."
+  },
+  {
+    id:11,
+    q:"Which is a basic function of management?",
+    choices:[
+      "Motivating and inspiring in all cases",
+      "Planning and budgeting",
+      "Transforming followers through values",
+      "Serving first always"
+    ],
+    answer:1,
+    correctText:"Planning and budgeting are core management functions."
+  },
+  {
+    id:12,
+    q:"Transformational leadership often includes:",
+    choices:[
+      "Charismatic and visionary elements",
+      "Only transactional reward exchange",
+      "Avoiding follower development",
+      "No reference to ethics or values"
+    ],
+    answer:0,
+    correctText:"Transformational leadership often incorporates charismatic and visionary leadership."
+  },
+  {
+    id:13,
+    q:"To choose the right situational style, a leader should assess:",
+    choices:[
+      "Followers' competence and commitment",
+      "Only the organization's budget",
+      "The weather",
+      "Followers' horoscope"
+    ],
+    answer:0,
+    correctText:"Leaders evaluate followers' competence and commitment to determine the proper style."
+  },
+  {
+    id:14,
+    q:"Educational leadership topics in the files included all EXCEPT:",
+    choices:[
+      "Instructional leadership",
+      "Digital leadership",
+      "Time travel leadership",
+      "Ethical leadership"
+    ],
+    answer:2,
+    correctText:"'Time travel leadership' is not a real topic; others like instructional, digital, ethical leadership were listed."
+  },
+  {
+    id:15,
+    q:"Which of the following traits describe an effective leader?",
+    choices:[
+      "Social intelligence, openness, problem solving",
+      "Only financial expertise",
+      "Avoiding communication skills",
+      "Ignoring empathy"
+    ],
+    answer:0,
+    correctText:"The second document lists traits such as social intelligence, openness, and problem solving."
+  },
+  {
+    id:16,
+    q:"An aspect of transformational leadership is that it:",
+    choices:[
+      "Raises motivation and morality in both leader and follower",
+      "Is purely about rules enforcement",
+      "Focuses only on budgets",
+      "Avoids influencing followers"
+    ],
+    answer:0,
+    correctText:"Transformational leadership raises motivation and morality for leader and followers."
+  },
+  {
+    id:17,
+    q:"Which is NOT a recommended leader behavior in the situational approach?",
+    choices:[
+      "Rigidly using one style regardless of followers",
+      "Adjusting directive/supportive behavior",
+      "Assessing follower needs",
+      "Varying approach as followers change"
+    ],
+    answer:0,
+    correctText:"Rigidly using one style is NOT recommended — flexibility is central to situational leadership."
+  },
+  {
+    id:18,
+    q:"A leader who 'treats followers as full human beings and assesses their motives' is practicing:",
+    choices:[
+      "Transactional leadership purely",
+      "Transformational leadership",
+      "Only management control",
+      "Budget-first management"
+    ],
+    answer:1,
+    correctText:"Transformational leadership involves assessing followers' motives and treating them as whole people."
+  },
+  {
+    id:19,
+    q:"Which of these is part of 'Basic Functions of Leadership' listed?",
+    choices:[
+      "Establishing direction, aligning people, motivating & inspiring",
+      "Micromanaging every task and forbidding feedback",
+      "Only controlling budgets",
+      "Never communicating"
+    ],
+    answer:0,
+    correctText:"Basic leadership functions include establishing direction, aligning people, and motivating/inspiring."
+  },
+  {
+    id:20,
+    q:"'Stewardship' in servant leadership most closely means:",
+    choices:[
+      "Looking after resources responsibly and acting as a caretaker",
+      "Ignoring community building",
+      "Self-centered decision making",
+      "Strictly enforcing rules without empathy"
+    ],
+    answer:0,
+    correctText:"Stewardship means responsible oversight and caretaking — a servant leader trait."
+  }
+];
+
+/* ====== state ====== */
+let currentIndex = 0;
+let answers = new Array(questions.length).fill(null); // store selected index or null
+let submitted = new Array(questions.length).fill(false); // whether submitted for feedback
+let correctCount = 0;
+
+/* ====== UI elements ====== */
+const qArea = document.getElementById('questionArea');
+const progFill = document.getElementById('progFill');
+const progText = document.getElementById('progText');
+const prevBtn = document.getElementById('prevBtn');
+const submitBtn = document.getElementById('submitBtn');
+const finishBtn = document.getElementById('finishBtn');
+const liveScore = document.getElementById('liveScore');
+const feedbackContainer = document.getElementById('feedbackContainer');
+const resultsArea = document.getElementById('resultsArea');
+
+/* ====== helpers ====== */
+function renderQuestion(idx){
+  const item = questions[idx];
+  qArea.innerHTML = ""; // clear
+  // Title
+  const title = document.createElement('div');
+  title.className = 'q-title';
+  title.textContent = `${idx+1}. ${item.q}`;
+  qArea.appendChild(title);
+
+  // choices
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+  item.choices.forEach((c, i) => {
+    const label = document.createElement('label');
+    label.className = 'choice';
+    label.dataset.choiceIndex = i;
+    label.tabIndex = 0;
+    label.innerHTML = `<input type="radio" name="choice" value="${i}" ${answers[idx]===i ? 'checked' : ''}> <div style="flex:1">${c}</div>`;
+    label.addEventListener('click', (e)=>{
+      // set selection visually and in answers
+      const input = label.querySelector('input');
+      input.checked = true;
+      answers[idx] = i;
+      // clear previous feedback for this question (if not submitted)
+      if(!submitted[idx]) feedbackContainer.innerHTML = '';
+    });
+    choices.appendChild(label);
+  });
+  qArea.appendChild(choices);
+
+  // if submitted show feedback
+  if(submitted[idx]){
+    showFeedback(idx);
+  } else {
+    feedbackContainer.innerHTML = '';
+  }
+
+  // update progress UI
+  const pct = Math.round(((idx+1)/questions.length)*100);
+  progFill.style.width = pct + '%';
+  progText.textContent = `Question ${idx+1} of ${questions.length}`;
+  liveScore.textContent = `Answered: ${answers.filter(a=>a!==null).length} / ${questions.length}`;
+
+  // prev button enabled?
+  prevBtn.disabled = idx === 0;
+  prevBtn.classList.toggle('btn-disabled', idx===0);
+}
+
+/* ====== feedback ====== */
+function showFeedback(idx){
+  const chosen = answers[idx];
+  const correctIdx = questions[idx].answer;
+  feedbackContainer.innerHTML = '';
+  const fb = document.createElement('div');
+  if(chosen === null){
+    fb.className = 'feedback wrong';
+    fb.textContent = "No answer selected.";
+    feedbackContainer.appendChild(fb);
+    return;
+  }
+  if(chosen === correctIdx){
+    fb.className = 'feedback correct';
+    fb.textContent = "Correct ✅ — well done!";
+  } else {
+    fb.className = 'feedback wrong';
+    fb.textContent = "Incorrect ❌";
+    const corr = document.createElement('div');
+    corr.className = 'correct-answer';
+    corr.textContent = "Correct answer: " + questions[idx].choices[correctIdx];
+    fb.appendChild(corr);
+  }
+  feedbackContainer.appendChild(fb);
+}
+
+/* ====== events ====== */
+submitBtn.addEventListener('click', ()=>{
+  // submit current question for feedback
+  const idx = currentIndex;
+  if (submitted[idx]) {
+    // already submitted: do nothing (or allow re-submission? keep as is)
+    return;
+  }
+  if(answers[idx] === null){
+    // show warning in feedback
+    feedbackContainer.innerHTML = '';
+    const warn = document.createElement('div');
+    warn.className = 'feedback wrong';
+    warn.textContent = "Please select an answer before submitting.";
+    feedbackContainer.appendChild(warn);
+    return;
+  }
+  submitted[idx] = true;
+  // update correctCount only once per question
+  if(answers[idx] === questions[idx].answer) correctCount++;
+  showFeedback(idx);
+  // update live answered count
+  liveScore.textContent = `Answered: ${answers.filter(a=>a!==null).length} / ${questions.length}`;
+});
+
+prevBtn.addEventListener('click', ()=>{
+  if(currentIndex === 0) return;
+  currentIndex--;
+  renderQuestion(currentIndex);
+});
+
+document.getElementById('submitBtn').addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') e.preventDefault();
+});
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight') {
+    // go next (if not at last)
+    goNext();
+  } else if(e.key === 'ArrowLeft') {
+    if(!prevBtn.disabled) prevBtn.click();
+  }
+});
+
+function goNext(){
+  if(currentIndex < questions.length - 1){
+    currentIndex++;
+    renderQuestion(currentIndex);
+  }
+}
+
+/* Next navigation by clicking area */
+qArea.addEventListener('click', (e)=>{
+  // clicking anywhere non-button could optionally move focus; we keep navigation explicit
+});
+
+/* Create next button as part of control area (we will re-use prevBtn and create next) */
+const nextBtn = document.createElement('button');
+nextBtn.className = 'btn btn-primary';
+nextBtn.style.marginLeft = '8px';
+nextBtn.textContent = 'Next →';
+nextBtn.addEventListener('click', ()=>{
+  if(currentIndex < questions.length - 1){
+    currentIndex++;
+    renderQuestion(currentIndex);
+  }
+});
+prevBtn.insertAdjacentElement('afterend', nextBtn);
+
+/* Finish button */
+finishBtn.addEventListener('click', finishQuiz);
+
+function finishQuiz(){
+  // If some submitted false but answered true, ensure correctCount accurate:
+  // recompute correctCount fresh from submitted answers
+  correctCount = 0;
+  for(let i=0;i<questions.length;i++){
+    if(answers[i] !== null && answers[i] === questions[i].answer) correctCount++;
+  }
+
+  // show final results
+  const score = Math.round((correctCount / questions.length) * 100);
+  const resultsHtml = [];
+  resultsHtml.push(`<div class="summary card" style="margin-top:14px;">`);
+  resultsHtml.push(`<div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">`);
+  resultsHtml.push(`<div><h2 style="margin:0">Your Result: ${score}/100</h2><p style="margin:6px 0 0; color:var(--muted)">${correctCount} correct out of ${questions.length}</p></div>`);
+  let msg = "";
+  if(score === 100)
+    msg = "🎉 Perfect score! I’m so proud of you, Bushra! You’re already a great school leader — keep believing in yourself. “Dr. Bushra” is getting closer every day! 🌈";
+  else if(score >= 80)
+    msg = "🌟 Great job, Bushra! I’m proud of your effort — keep going, Dr. Bushra is almost here!";
+  else if(score >= 60)
+    msg = "👍 Good effort, Bushra! You’re learning and growing — keep moving toward your dream, future Dr. Bushra!";
+  else
+    msg = "🌸 Keep trying, Bushra! Every step counts. Believe in yourself — Dr. Bushra’s journey has already begun! 💖";
+
+  resultsHtml.push(`<div style="font-weight:800; color:var(--accent)">${msg}</div></div>`);
+  resultsHtml.push(`<div style="margin-top:12px; font-size:14px; color:var(--muted)">Review: Correct answers for questions you missed are listed below.</div>`);
+  resultsHtml.push(`</div>`);
+
+  // missed items
+  const missed = [];
+  for(let i=0;i<questions.length;i++){
+    if(answers[i] === null || answers[i] !== questions[i].answer){
+      missed.push({
+        index:i,
+        q:questions[i].q,
+        correctText: questions[i].choices[questions[i].answer],
+        yourAnswer: answers[i] === null ? "(no answer)" : questions[i].choices[answers[i]]
+      });
+    }
+  }
+
+  if(missed.length){
+    resultsHtml.push(`<div class="missed">`);
+    missed.forEach(m=>{
+      resultsHtml.push(`<div class="item"><div class="q">Q${m.index+1}: ${escapeHtml(m.q)}</div><div style="margin-top:6px">Your answer: <strong>${escapeHtml(m.yourAnswer)}</strong></div><div style="margin-top:6px">Correct answer: <strong>${escapeHtml(m.correctText)}</strong></div></div>`);
+    });
+    resultsHtml.push(`</div>`);
+  } else {
+    resultsHtml.push(`<div style="margin-top:12px; padding:12px; border-radius:10px; background:linear-gradient(90deg,#e8f5e9,#f1fff6); color:var(--good); font-weight:800;">You missed nothing — perfect!</div>`);
+  }
+
+  resultsArea.innerHTML = resultsHtml.join('');
+  resultsArea.style.display = 'block';
+  // scroll to results
+  resultsArea.scrollIntoView({behavior:'smooth'});
+}
+
+/* small helper */
+function escapeHtml(str){
+  if(!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* === initialize === */
+renderQuestion(0);
+
+/* Extra: allow moving to next after submit automatically */
+nextBtn.addEventListener('click', ()=>{
+  renderQuestion(currentIndex);
+});
+
+/* Update UI when selection changes even without submit (live) */
+qArea.addEventListener('change', (e)=>{
+  // enable submit only if selected
+  // but we allow submit anytime; visual cue optional
+});
+
+/* Accessibility: keyboard shortcuts - S to submit, F to finish */
+document.addEventListener('keydown', (e)=>{
+  if(e.key.toLowerCase() === 's'){ submitBtn.click(); }
+  if(e.key.toLowerCase() === 'f'){ finishBtn.click(); }
+});
+</script>
+</body>
+</html>
